@@ -63,7 +63,7 @@ document.querySelectorAll('[data-icon]').forEach(element=>element.innerHTML=icon
 document.getElementById('navigation').innerHTML=Object.entries(studioNav).map(([key])=>
  '<button type="button" class="nav-button" data-page="'+key+'">'+studioNav[key]+'</button>').join('');
 function redraw(){
- drawMap();drawGraphs();studioDrawCharts();
+ drawGraphs();studioDrawCharts();
 }
 function render(focusSelector){
  document.querySelectorAll('#navigation [data-page]').forEach(element=>{
@@ -74,9 +74,12 @@ function render(focusSelector){
  document.body.classList.toggle('is-landing',ui.page==='home');
  document.title=(ui.page==='home'?'Park Operations':sections[ui.page][0])+' | Meridian Park';
  node.querySelector('.home-video')?.pause();
+ disposeCameraWall();
+ disposeCameraWall=()=>{};
  node.innerHTML=pageFunctions[ui.page]();
  updateZoom();
  mountOpening();
+ mountCameraWall();
  redraw();
  if(focusSelector) node.querySelector(focusSelector)?.focus({preventScroll:true});
 }
@@ -127,7 +130,15 @@ document.addEventListener('click',event=>{
  }
  if(Object.hasOwn(values,'pmDay')){
   ui.pmDate=values.pmDay;
-  render(ui.pmDate?'[data-pm-day="'+ui.pmDate+'"]':'[data-pm-step="-1"]');
+  if(ui.pmDate){
+   const date=utcDate(ui.pmDate),anchor=utcDate(snapshot);
+   ui.pmOffset=(date.getUTCFullYear()-anchor.getUTCFullYear())*12+date.getUTCMonth()-anchor.getUTCMonth();
+  }
+  render(ui.pmDate?'[data-pm-day="'+ui.pmDate+'"]':'[data-pm-reset]');
+ }
+ if(Object.hasOwn(values,'pmReset')){
+  ui.pmOffset=0;ui.pmDate=snapshot;
+  render('[data-pm-day="'+snapshot+'"]');
  }
  if(values.pmStep){
   ui.pmOffset+=Number(values.pmStep);ui.pmDate='';

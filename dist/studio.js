@@ -2,11 +2,6 @@
 const studioNav={home:'Home',portfolio:'Portfolio Overview',energy:'Energy & Utilities',maintenance:'Maintenance & Assets',tenants:'Occupancy & Tenants',security:'Security & Access',financials:'Financials'};
 let trendMonths=6, floorPick='all', cameraEvent='all', visitorPeriod='today';
 const studioMonthNames=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const studioCameraViews=[
- ['entrance','Park Entrance','Exterior gate and visitor entrance at dusk'],
- ['lobby','Main Lobby','Commercial park lobby and reception at dusk'],
- ['parking','Parking Area','Cars in the park parking lot at dusk']
-];
 Object.assign(icons,{
  warning:'<path d="M10.5 4 2.8 18a1.6 1.6 0 0 0 1.4 2.4h15.6a1.6 1.6 0 0 0 1.4-2.4L13.5 4a1.7 1.7 0 0 0-3 0Z"/><path d="M12 9v5m0 3h.01"/>',
  layers:'<path d="m2 7 10-5 10 5-10 5-10-5Zm0 5 10 5 10-5M2 17l10 5 10-5"/>',
@@ -91,12 +86,12 @@ function studioSecurity(){
  const traffic=sum(utilization.filter(item=>selected.some(b=>b.id===item.building)),item=>item.footfall);
  const open=securityAlarms.filter(item=>item.state==='Active'&&matchBuilding(item,ui.accessBuilding));
  const ribbon='<div class="ribbon"><div>'+icon('users')+'<strong>'+num(traffic)+'</strong><span>Visitors Today</span></div><div>'+icon('shield')+'<strong>'+open.length+'</strong><span>Active Security Incidents</span></div><div>'+studioBadge(open.some(item=>item.level==='Critical')?'High Priority':'Normal',open.some(item=>item.level==='Critical')?'high':'normal')+'</div></div>';
- const cameras='<div class="camera-stack">'+studioCameraViews.map(([id,name,alt])=>'<button class="cam-tile" data-studio-camera="'+id+'"><img src="assets/studio-'+id+'.jpg" alt="'+alt+'"><strong>'+name+'</strong><span>DEMO</span></button>').join('')+'</div>';
+ const feeds=cameraWall();
  const eventTable=studioAccessRows();
  const eventFilter=field('studioEvent','Filter access events',[['all','All Events'],['Granted','Granted'],['Denied','Denied']],cameraEvent);
  const trendFilter=field('studioVisitors','Visitor trend period',[['today','Today'],['prior','Prior Day']],visitorPeriod);
  return studioFrame('security',studioHero('Commercial<br>Parks','Security &amp; Access','security-hero',studioPark('accessBuilding','security by park'))+ribbon+
- '<div class="columns split-security">'+studioPanel('Live Cameras',cameras,'<span class="tone">●</span> 3 Demo Views','camera','security-panel')+
+ '<div class="columns split-security">'+studioPanel('Live Cameras',feeds,cameraWallControls(),'camera','security-panel')+
  studioPanel('Access Events','<div id="studio-access-feed">'+eventTable+'</div>',eventFilter,'badgecard','security-panel')+
  '<div class="column-stack">'+studioPanel('Visitor Trend',studioGraph('visitors','chart-short'),trendFilter,'users')+
  studioPanel('Active Security Incidents',open.length?open.map(item=>priorityIssue(item,{level:item.level==='Critical'?'High':'Medium'})).join(''):empty('No active incidents.'),'<strong class="tone">'+open.length+'</strong>','warning')+'</div></div>',securityPage());
@@ -159,10 +154,6 @@ document.addEventListener('click',event=>{
  const selected=event.target.closest('button');
  if(!selected) return;
  if(selected.hasAttribute('data-studio-export')) studioReportDialog();
- if(selected.dataset.studioCamera){
-  const [id,name,alt]=studioCameraViews.find(x=>x[0]===selected.dataset.studioCamera);
-  showDialog(name,'<div class="modal-body"><img class="studio-photo" src="assets/studio-'+id+'.jpg" alt="'+alt+'"><p class="muted">Illustrative camera still · simulated feed</p></div>');
- }
  if(selected.dataset.studioAlarm){
   const alarm=securityAlarms.find(item=>item.id===selected.dataset.studioAlarm);
   showDialog(alarm.name,'<div class="modal-body">'+studioBadge(alarm.level)+'<p>'+buildingName(alarm.building)+' · '+alarm.place+'</p><p class="muted">'+alarm.time+' Cairo time · '+alarm.state+'</p></div>');

@@ -1,0 +1,20 @@
+.studio .cctv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:max(5px,calc(var(--s)*7))}
+.cctv-tile{display:block;position:relative;isolation:isolate;min-width:0;aspect-ratio:4/3;padding:0;border:1px solid #58737a;border-radius:7px;background:#07191e;color:#f7fcfd;overflow:hidden;text-align:left}
+.cctv-tile:hover,.cctv-tile:focus-visible{border-color:#5cece5}
+.cctv-preview-video{width:100%;height:100%;display:block;object-fit:cover;background:#0b1e24;pointer-events:none}
+.cctv-tile::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#000e,transparent 35%);pointer-events:none}
+.cctv-tile strong,.cctv-chip{position:absolute;z-index:1;font-weight:700;text-shadow:0 1px 2px #000}
+.cctv-tile strong{font-size:clamp(10px,calc(var(--s)*14),16px);bottom:5px;left:5px;right:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cctv-chip{top:4px;padding:2px 4px;border-radius:3px;background:#05151bd9;font-size:9px;line-height:1.15;font-family:monospace;white-space:nowrap}
+.cctv-channel{left:4px}.cctv-demo{right:4px;color:#72eee4}.cctv-demo i{display:inline-block;width:4px;height:4px;border-radius:50%;background:currentColor;vertical-align:middle}
+.studio .cctv-count{font-size:max(11px,calc(var(--s)*14));white-space:nowrap;color:#cde0e2}
+.studio .cctv-toggle{min-height:27px;padding:4px 6px;font-size:11px;white-space:nowrap}
+.cctv-detail-video{display:block;width:100%;max-height:68svh;aspect-ratio:16/9;object-fit:contain;background:#05151a;border-radius:8px}
+.cctv-modal>.muted{margin-top:9px}.cctv-detail-panel .cctv-detail-video{margin-bottom:8px}
+@media(max-width:400px){.cctv-tile strong{font-size:10px}.cctv-chip{font-size:8px}}
+
+@media(max-width:360px){
+ .studio.security .ribbon{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .studio.security .ribbon>div{min-width:0;flex-direction:column}
+ .studio.security .ribbon .badge{max-width:100%;padding-inline:5px;white-space:normal;font-size:10px}
+}

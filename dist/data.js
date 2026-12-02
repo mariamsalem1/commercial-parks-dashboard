@@ -1,14 +1,13 @@
 'use strict';
 const buildings = [
- {id:'B01',name:'North Tower',short:'North',image:'north',alt:'Blue glass tower framed by trees',kind:'Office',area:12400,occupied:12028,energy:12480,water:145,hvac:5860,solar:1140,zone:'North campus',status:'Normal',x:24,y:24},
- {id:'B02',name:'East Tower',short:'East',image:'east',alt:'Cream stone office tower and palm trees',kind:'Office',area:10100,occupied:9494,energy:11540,water:127,hvac:6100,solar:740,zone:'East campus',status:'Critical',x:76,y:25},
- {id:'B03',name:'West Tower',short:'West',image:'west',alt:'Steel blue office tower with horizontal glazing',kind:'Office',area:11200,occupied:10640,energy:10940,water:134,hvac:5260,solar:1030,zone:'West campus',status:'Normal',x:22,y:52},
- {id:'B04',name:'Retail Pavilion',short:'Retail',image:'retail',alt:'Retail promenade with glass storefronts and outdoor seating',kind:'Retail',area:6800,occupied:5916,energy:8340,water:98,hvac:3700,solar:830,zone:'Promenade',status:'Normal',x:76,y:53},
- {id:'B05',name:'Central Plant',short:'Plant',image:'plant',alt:'Low-rise utility building with exterior louvers',kind:'Utilities',area:0,occupied:0,energy:4210,water:84,hvac:2940,solar:350,zone:'Service court',status:'Maintenance',x:29,y:78},
- {id:'B06',name:'Parking Hub',short:'Parking',image:'parking',alt:'Parking structure with a dark slatted facade',kind:'Parking',area:0,occupied:0,energy:1760,water:17,hvac:280,solar:970,zone:'South gate',status:'Normal',x:72,y:79}
+ {id:'B01',name:'North Tower',short:'North',image:'north',alt:'Blue glass tower framed by trees',kind:'Office',area:12400,occupied:12028,energy:12480,water:145,hvac:5860,solar:1140,zone:'North campus',status:'Normal',x:27,y:15},
+ {id:'B02',name:'East Tower',short:'East',image:'east',alt:'Cream stone office tower and palm trees',kind:'Office',area:10100,occupied:9494,energy:11540,water:127,hvac:6100,solar:740,zone:'East campus',status:'Critical',x:70,y:18},
+ {id:'B03',name:'West Tower',short:'West',image:'west',alt:'Steel blue office tower with horizontal glazing',kind:'Office',area:11200,occupied:10640,energy:10940,water:134,hvac:5260,solar:1030,zone:'West campus',status:'Normal',x:25,y:45},
+ {id:'B04',name:'Retail Pavilion',short:'Retail',image:'retail',alt:'Retail promenade with glass storefronts and outdoor seating',kind:'Retail',area:6800,occupied:5916,energy:8340,water:98,hvac:3700,solar:830,zone:'Promenade',status:'Normal',x:73,y:46},
+ {id:'B05',name:'Central Plant',short:'Plant',image:'plant',alt:'Low-rise utility building with exterior louvers',kind:'Utilities',area:0,occupied:0,energy:4210,water:84,hvac:2940,solar:350,zone:'Service court',status:'Maintenance',x:24,y:72},
+ {id:'B06',name:'Parking Hub',short:'Parking',image:'parking',alt:'Parking structure with a dark slatted facade',kind:'Parking',area:0,occupied:0,energy:1760,water:17,hvac:280,solar:970,zone:'South gate',status:'Normal',x:77,y:74}
 ];
 const buildById = Object.fromEntries(buildings.map(building=>[building.id,building]));
-const timelineLabels = ['Nov','Dec','Jan','Feb','Mar','Apr'];
 const scenarioDate = new Date('2026-11-18T09:42:00+02:00');
 const work = [
  {id:'WO-1048',building:'B02',name:'Investigate AHU supply air temperature',priority:'Critical',due:'2026-11-17',state:'Open',owner:'HVAC team'},
@@ -55,10 +54,15 @@ const requests = [
  {id:'TR-197',building:'B04',name:'Delivery bay reservation',tenant:'Juniper Coffee',date:'2026-11-21',status:'Pending'}
 ];
 const cameras = [
- {id:'CAM-01',building:'B01',name:'North lobby',state:'Normal'},
- {id:'CAM-02',building:'B02',name:'East perimeter',state:'Normal'},
- {id:'CAM-04',building:'B04',name:'Retail entrance',state:'Normal'},
- {id:'CAM-06',building:'B06',name:'South gate',state:'Maintenance'}
+ {id:'CAM-01',building:'B06',name:'Park Entrance',state:'Normal',asset:'entrance',revision:'grounded'},
+ {id:'CAM-02',building:'B01',name:'Main Lobby',state:'Normal',asset:'lobby'},
+ {id:'CAM-03',building:'B06',name:'Parking Area',state:'Normal',asset:'parking',revision:'grounded'},
+ {id:'CAM-04',building:'B04',name:'Retail Promenade',state:'Normal',asset:'promenade'},
+ {id:'CAM-05',building:'B01',name:'North Tower Entry',state:'Normal',asset:'north-entry'},
+ {id:'CAM-06',building:'B02',name:'East Perimeter',state:'Normal',asset:'east-perimeter'},
+ {id:'CAM-07',building:'B05',name:'Loading Dock',state:'Normal',asset:'loading-dock',revision:'grounded'},
+ {id:'CAM-08',building:'B06',name:'Lower Garage',state:'Normal',asset:'lower-garage',revision:'grounded'},
+ {id:'CAM-09',building:'B05',name:'Plant Rooftop',state:'Normal',asset:'plant-roof'}
 ];
 const accessSamples = [
  {building:'B01',location:'North lobby',event:'Badge swipe',identity:'Employee badge • 016',state:'Granted'},

@@ -24,22 +24,88 @@ function maintenancePage(){
  '<section class="panel pad">'+panelHead('Asset lifecycle &amp; health','Simulated health scores and replacement horizons.')+
  (scopedAssets.length?'<div class="meter-list">'+scopedAssets.map(asset=>'<div class="item"><div><strong>'+asset.name+' · '+asset.id+'</strong><p class="muted">'+buildingName(asset.building)+' · '+asset.years+' of '+asset.life+' service years</p><p class="muted">'+asset.warning+'</p></div><div class="bar-scale" aria-label="Health score '+asset.health+' out of 100">'+bar(asset.health,asset.health<50?'critical':asset.health<70?'warning':'')+'<span>'+asset.health+'</span></div></div>').join('')+'</div>':empty('No assets match this building.'))+'</section></div></div>';
 }
+const plannerDay=new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+const plannerMonth=new Intl.DateTimeFormat('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
+const plannerShortMonth=new Intl.DateTimeFormat('en-GB',{month:'short',year:'numeric',timeZone:'UTC'});
+const calendarCategories=['Elevators','HVAC','Fire safety','Electrical'];
+const isoDate=date=>date.toISOString().slice(0,10);
+const utcDate=value=>new Date(value+'T00:00:00Z');
+const oneDay=86400000;
+
 function calendarPanel(){
- const date=new Date(Date.UTC(2026,10+ui.pmOffset,1));
- const year=date.getUTCFullYear(),month=date.getUTCMonth();
- const key=year+'-'+String(month+1).padStart(2,'0');
- const label=date.toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
- const first=(date.getUTCDay()+6)%7,last=new Date(Date.UTC(year,month+1,0)).getUTCDate();
- const events=inspections.filter(item=>item.date.startsWith(key)&&matchBuilding(item,ui.workBuilding));
- const shown=ui.pmDate?events.filter(item=>item.date===ui.pmDate):events.filter(item=>item.date>=snapshot);
- const days=Array.from({length:last},(_,i)=>{
-  const value=key+'-'+String(i+1).padStart(2,'0'),count=events.filter(item=>item.date===value).length;
-  return '<button type="button" class="'+(count?'event':'')+'" data-pm-day="'+value+'" aria-pressed="'+(ui.pmDate===value)+'" aria-label="'+dayText(value)+(count?', '+count+' inspection':'')+'">'+(i+1)+'</button>';
- });
- return panelHead('Preventive maintenance',label,button('Previous','data-pm-step="-1" aria-label="Previous month"')+button('Next','data-pm-step="1" aria-label="Next month"'))+
- '<div class="calendar" aria-label="'+label+' inspection calendar">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day=>'<span class="weekday">'+day+'</span>').join('')+
- '<span aria-hidden="true"></span>'.repeat(first)+days.join('')+'</div>'+
- '<div class="schedule-feed">'+(ui.pmDate?button('Show full month','data-pm-day=""'):'')+(shown.length?shown.map(item=>'<div class="item"><div><strong>'+item.title+'</strong><p class="muted">'+buildingName(item.building)+' · '+item.category+'</p></div><time datetime="'+item.date+'">'+dayText(item.date)+'</time></div>').join(''):empty('No inspections scheduled for this selection.'))+'</div>';
+ const anchor=utcDate(snapshot);
+ const year=anchor.getUTCFullYear(),month=anchor.getUTCMonth()+ui.pmOffset;
+ const start=new Date(Date.UTC(year,month,1));
+ const end=new Date(Date.UTC(year,month+1,1));
+ const leading=(start.getUTCDay()+6)%7;
+ const daysInMonth=(end-start)/oneDay;
+ const slots=Math.ceil((leading+daysInMonth)/7)*7;
+ const scoped=inspections.filter(item=>matchBuilding(item,ui.workBuilding));
+ const monthEvents=scoped.filter(item=>item.date>=isoDate(start)&&item.date<isoDate(end));
+ const agenda=(ui.pmDate?scoped.filter(item=>item.date===ui.pmDate):monthEvents).sort((a,b)=>a.date.localeCompare(b.date));
+ const categories=calendarCategories.filter(category=>monthEvents.some(item=>item.category===category));
+ const entries=new Map();
+ for(const item of scoped){
+  if(!entries.has(item.date)) entries.set(item.date,[]);
+  entries.get(item.date).push(item);
+ }
+ const dates=Array.from({length:slots},(_,index)=>{
+  const date=new Date(+start+(index-leading)*oneDay),key=isoDate(date),events=entries.get(key)||[];
+  const adjacent=date<start||date>=end;
+  const label=plannerDay.format(date)+(events.length?', '+events.length+' '+(events.length===1?'inspection':'inspections'):'');
+  return '<button type="button" class="planner-day'+(adjacent?' adjacent':'')+(events.length?' scheduled':'')+'" data-pm-day="'+key+'" aria-pressed="'+(ui.pmDate===key)+'"'+
+   (key===snapshot?' aria-current="date"':'')+' aria-label="'+label+'"><time datetime="'+key+'">'+date.getUTCDate()+'</time>'+
+   events.slice(0,2).map(item=>'<span class="planner-event '+slug(item.category)+'"><i></i><span>'+item.title+'</span></span>').join('')+
+   (events.length>2?'<span class="planner-more">+'+(events.length-2)+' more</span>':'')+'</button>';
+ }).join('');
+ const filters=button('Demo date','data-pm-reset')+button('‹','data-pm-step="-1" aria-label="Previous month"')+button('›','data-pm-step="1" aria-label="Next month"');
+ const displayed=ui.pmDate?plannerDay.format(utcDate(ui.pmDate)):'Month agenda';
+ const agendaItems=agenda.map(item=>'<div class="planner-agenda-item"><time datetime="'+item.date+'">'+dayText(item.date)+'</time><div><strong>'+item.title+'</strong><p class="muted">'+buildingName(item.building)+'</p></div><span class="planner-event '+slug(item.category)+'"><i></i><span>'+item.category+'</span></span></div>').join('');
+ return '<div class="inspection-planner">'+panelHead('Preventive maintenance',plannerMonth.format(start),filters)+
+  '<div class="planner-week" aria-hidden="true">'+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day=>'<span>'+day+'</span>').join('')+'</div>'+
+  '<div class="planner-grid" role="group" aria-label="'+plannerMonth.format(start)+' inspection calendar">'+dates+'</div>'+
+  (categories.length?'<div class="planner-key" aria-label="Inspection categories">'+categories.map(category=>'<span class="planner-event '+slug(category)+'"><i></i><span>'+category+'</span></span>').join('')+'</div>':'')+
+  '<div class="planner-agenda"><div class="planner-agenda-head"><h3>'+displayed+'</h3><div class="fields">'+
+  '<span class="muted">'+agenda.length+' '+(agenda.length===1?'inspection':'inspections')+'</span>'+
+  (ui.pmDate?button('Show month','data-pm-day=""'):'')+'</div></div>'+
+  (agendaItems||empty('No inspections scheduled for this selection.'))+'</div></div>';
+}
+
+function leaseTimeline(items){
+ if(!items.length) return empty('No sample lease milestones for this building.');
+ const anchor=utcDate(snapshot);
+ const start=new Date(Date.UTC(anchor.getUTCFullYear(),anchor.getUTCMonth(),1));
+ const last=items.reduce((latest,item)=>item.date>latest?item.date:latest,snapshot);
+ const newest=utcDate(last);
+ const currentEnd=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+6,1));
+ const lastEnd=new Date(Date.UTC(newest.getUTCFullYear(),newest.getUTCMonth()+1,1));
+ const end=lastEnd>currentEnd?lastEnd:currentEnd;
+ const pos=value=>(+value-+start)/(end-start)*100;
+ const months=[];
+ for(let at=start;at<end;at=new Date(Date.UTC(at.getUTCFullYear(),at.getUTCMonth()+1,1))){
+  months.push({label:plannerShortMonth.format(at),position:pos(at)});
+ }
+ const snapshotX=pos(anchor);
+ const calendarLines=months.map(({position})=>'<span class="lease-date-line" style="--date-x:'+position+'%" aria-hidden="true"></span>').join('')+
+  '<span class="lease-snapshot-line" style="--date-x:'+snapshotX+'%" aria-hidden="true"></span>';
+ const header='<div class="lease-track-head" aria-hidden="true">'+months.map(({label,position})=>'<span style="--date-x:'+position+'%">'+label+'</span>').join('')+'</div>';
+ const ordered=items.slice().sort((a,b)=>a.date.localeCompare(b.date));
+ const rows=ordered.map(item=>{
+  const x=Math.min(100,Math.max(0,pos(utcDate(item.date))));
+  const key=item.vacant?'vacancy':'expiry';
+  const verb=item.vacant?'Available from':'Lease expires';
+  const day=dayText(item.date),description=item.tenant+', '+item.suite+', '+verb.toLowerCase()+' '+plannerDay.format(utcDate(item.date));
+  const barWidth=Math.max(0,x-snapshotX);
+  return '<div class="lease-lane"><div class="lease-lane-name"><strong>'+item.tenant+'</strong><span>'+buildingName(item.building)+' · '+item.suite+'</span></div>'+
+   '<div class="lease-track">'+calendarLines+
+   (item.vacant?'':'<span class="lease-runway" style="--date-x:'+snapshotX+'%;--run-width:'+barWidth+'%" aria-hidden="true"></span>')+
+   '<button type="button" class="lease-event '+key+(x>83?' lease-event-left':'')+'" style="--date-x:'+x+'%" data-lease="'+leases.indexOf(item)+'" aria-label="'+description+'">'+
+   '<i aria-hidden="true"></i><span class="lease-event-date"><time datetime="'+item.date+'">'+day+'</time>'+(item.vacant?' · Vacant':'')+'</span></button></div></div>';
+ }).join('');
+ return '<div class="lease-plan"><div class="lease-key" aria-label="Lease timeline legend"><span><i class="expiry"></i>Lease expiration</span><span><i class="vacancy"></i>Vacancy</span><span><i class="snapshot-line"></i>Demo date · '+dayText(snapshot)+'</span></div>'+
+  '<div class="lease-scroll" role="region" aria-label="Lease timeline, horizontally scrollable" tabindex="0"><div class="lease-board">'+
+  '<div class="lease-lane lease-header"><div class="lease-lane-name"><strong>Tenant / space</strong></div>'+header+'</div>'+rows+
+  '</div></div></div>';
 }
 function workDetails(id){
  const item=work.find(ticket=>ticket.id===id);
@@ -60,14 +126,8 @@ function tenantPage(){
  metric('Upcoming renewals',renewals,'','Through 18 February 2027','calendar')+
  metric('Vacant area',num(area-leased),'m²','Leasable space','building','blue')+
  metric('Foot traffic today',num(sum(activeUsage,item=>item.footfall)),'','Sample visitor and badge counts','shield')+'</div>'+
- '<div class="stack"><section class="panel pad">'+panelHead('Lease expiration timeline','Sample leases and vacancies · November 2026 to April 2027',buildingField('tenantBuilding','Tenant building',ui.tenantBuilding))+
- (activeLeases.length?'<div class="timeline" tabindex="0" role="region" aria-label="Scrollable lease timeline"><div class="timeline-head"><span>Tenant / space</span>'+timelineLabels.map(label=>'<span>'+label+'</span>').join('')+'</div>'+
- activeLeases.map(item=>{
-  const column=(Number(item.date.slice(5,7))-11+12)%12+2;
-  const name=item.tenant+' · '+item.suite;
-  return '<div class="lease-row"><span class="label" title="'+name+'">'+name+'</span>'+timelineLabels.map((_,i)=>'<span class="slot" style="grid-column:'+(i+2)+'" aria-hidden="true"></span>').join('')+
-  '<button class="lease-mark '+(item.vacant?'vacant':'')+'" style="grid-column:'+column+'" data-lease="'+leases.indexOf(item)+'" aria-label="'+name+', '+(item.vacant?'available':'expires')+' '+dayText(item.date)+'">'+(item.vacant?'Vacant':dayText(item.date))+'</button></div>';
- }).join('')+'</div>':empty('No sample lease milestones for this building.'))+'</section>'+
+ '<div class="stack"><section class="panel pad">'+panelHead('Lease expiration timeline','Lease deadlines and vacancy dates across the park.',buildingField('tenantBuilding','Tenant building',ui.tenantBuilding))+
+ leaseTimeline(activeLeases)+'</section>'+
  '<div class="split equal"><section class="panel pad">'+panelHead('Space utilization','Simulated footfall counts and sensor occupancy.')+
  table(['Building','Footfall','Desks','Rooms'],activeUsage.map(item=>[buildingLink(item.building),numeric(num(item.footfall)),numeric(item.desk===null?'—':pct(item.desk)),numeric(item.room===null?'—':pct(item.room))]),'No sample utilization readings for this building.')+
  '</section><section class="panel pad">'+panelHead('Tenant portal requests','Service and space requests from tenants.',field('requestState','Tenant request status',[['all','All requests'],['pending','Pending'],['in-progress','In progress'],['completed','Completed']],ui.requestState))+
@@ -103,8 +163,8 @@ function securityPage(){
  metric('Denied entries',accessLog.filter(item=>item.state==='Denied').length,'','In the current demo feed','users','blue')+'</div>'+
  '<div class="stack"><div class="split"><section class="panel pad">'+panelHead('Access logs',ui.accessPaused?'Demo feed paused':'Simulated events update every 10 seconds.',buildingField('accessBuilding','Access event building',ui.accessBuilding)+button(ui.accessPaused?'Resume feed':'Pause feed','data-access-toggle'))+
  '<div id="access-feed">'+accessRows()+'</div></section>'+
- '<section class="panel pad">'+panelHead('Camera feeds','Simulated camera preview',field('camera','Select security camera',cameras.map(item=>[item.id,item.name]),ui.camera))+
- '<figure class="camera-feed '+slug(cam.state)+'">'+buildingImg(buildById[cam.building])+'<span class="camera-tag">SAMPLE STILL</span><figcaption><strong>'+cam.name+'</strong><span>'+cam.id+'</span></figcaption></figure>'+
+ '<section class="panel pad cctv-detail-panel">'+panelHead('Camera feeds','Simulated camera preview',field('camera','Select security camera',cameras.map(item=>[item.id,item.name]),ui.camera))+
+ cameraDetailVideo(cam)+
  '<div class="fields">'+badge(cam.state,slug(cam.state))+'<span class="muted">'+buildingName(cam.building)+'</span></div></section></div>'+
  '<div class="split equal"><section class="panel pad">'+panelHead('Alarm feed','Door and camera events across the site.')+
  table(['Alarm','Building','Time','State'],securityAlarms.map(item=>['<strong>'+item.name+'</strong><span class="sub">'+item.place+'</span>',buildingName(item.building),nowrap(item.time),badge(item.state,item.state==='Closed'?'closed':slug(item.level))]))+
