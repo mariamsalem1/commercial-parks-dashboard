@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Meridian Park's portfolio operations dashboard with simulated building data.">
+<title>Meridian Park | Portfolio Operations</title>
+<link rel="stylesheet" href="dashboard.css">
+<link rel="stylesheet" href="reference.css">
+<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="viewport.css">
+<link rel="stylesheet" href="opening-video.css">
+<script defer src="data.js"></script>
+<script defer src="core.js"></script>
+<script defer src="portfolio-energy.js"></script>
+<script defer src="operations.js"></script>
+<script defer src="reference.js"></script>
+<script defer src="studio.js"></script>
+<script defer src="studio-charts.js"></script>
+<script defer src="opening-video.js"></script>
+<script defer src="dashboard.js"></script>
+</head>
+<body class="studio-site">
+<a class="skip" href="#main-content">Skip to content</a>
+<div class="shell">
+  <header class="park-nav">
+    <button type="button" class="park-brand" data-home aria-label="Park Operations home"><span class="park-brand-mark" aria-hidden="true"></span>PARK OPERATIONS</button>
+    <nav id="navigation" aria-label="Dashboard sections"></nav>
+  </header>
+  <main id="main-content" tabindex="-1">
+    <div id="page" class="content"></div>
+    <footer class="footer">Meridian Park demo · Cairo time · Currency EGP</footer>
+  </main>
+</div>
+<dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>

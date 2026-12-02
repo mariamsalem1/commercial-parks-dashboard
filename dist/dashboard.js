@@ -1,0 +1,164 @@
+'use strict';
+const variance=value=>value===0?'EGP 0':(value>0?'+':'−')+money(Math.abs(value));
+function financialsPage(){
+ const rows=financeRows(ui.period,ui.financeBuilding,ui.financeCategory);
+ const budget=sum(rows,row=>row.budget),actual=sum(rows,row=>row.actual);
+ const delta=actual-budget,scope=ui.financeBuilding==='all'?'All buildings':buildingName(ui.financeBuilding);
+ const period=periods[ui.period];
+ return pageTitle('Financials & reporting','Compare operating expenses and download portfolio reports.')+
+ '<div class="metrics">'+metric('OpEx budget',compact(budget)+'M','EGP','Filtered OpEx · '+scope,'money')+
+ metric('OpEx actual',compact(actual)+'M','EGP','Filtered OpEx · '+scope,'chart','blue')+
+ metric('OpEx variance',pct((delta/budget)*100),'',delta>0?'Above filtered budget':delta<0?'Below filtered budget':'Matches filtered budget','tool',delta>0?'alert':'')+
+ metric('Park monthly NOI',compact(monthlyNoi(ui.period))+'M','EGP','All buildings · '+period.label,'building')+'</div>'+
+ '<div class="stack"><section class="panel pad">'+panelHead('Budget vs. actuals','Expense detail in EGP · '+period.label,field('period','Financial reporting period',Object.entries(periods).map(([key,value])=>[key,value.label]),ui.period)+
+ buildingField('financeBuilding','Finance building',ui.financeBuilding)+field('financeCategory','Expense category',[['all','All categories'],...financeCategories.map(name=>[name,name])],ui.financeCategory))+
+ table(['Building','Expense category','Budget','Actual','Variance'],[...rows.map(row=>[buildingLink(row.building),row.category,numeric(money(row.budget)),numeric(money(row.actual)),numeric(variance(row.actual-row.budget))]),
+ ['<strong>Total</strong>','',numeric('<strong>'+money(budget)+'</strong>'),numeric('<strong>'+money(actual)+'</strong>'),numeric('<strong>'+variance(delta)+'</strong>')]])+
+ '</section><section class="panel pad">'+panelHead('Automated reports','Generate portfolio-wide CSV files for '+period.label+'.')+
+ '<div class="report-list">'+[
+  ['executive','Monthly executive summary','Occupancy, open work orders, NOI and operating expenses.'],
+  ['esg','ESG metrics summary','Estimated grid emissions, solar offsets, and waste diversion.'],
+  ['billing','Tenant utility sub-metering bills','Sample meter readings, usage, rates, and charges by tenant.']
+ ].map(([id,title,note])=>'<div class="report"><div><strong>'+title+'</strong><p class="muted">'+note+'</p></div>'+button(icon('download')+' Download CSV','data-report="'+id+'" aria-label="Download '+title+' CSV"')+'</div>').join('')+'</div></section></div>';
+}
+function reportRows(kind){
+ const period=ui.period, chosen=periods[period], rows=financeRows(period);
+ const top=[['Meridian Park','SIMULATED DEMO DATA'],['Reporting period',chosen.label],[]];
+ if(kind==='executive'){
+  return [...top,['Measure','Value','Unit'],
+   ['Portfolio occupancy',parkOccupancy().toFixed(2),'percent'],
+   ['Active work orders at scenario snapshot',openCount('all'),'work orders'],
+   ['Critical alerts at scenario snapshot',criticalCount(),'alerts'],
+   ['Operating income',chosen.income,'EGP'],['OpEx budget',sum(rows,row=>row.budget),'EGP'],
+   ['OpEx actual',sum(rows,row=>row.actual),'EGP'],['Net operating income',monthlyNoi(period),'EGP']];
+ }
+ if(kind==='esg'){
+  const [year,month]=period.split('-').map(Number),days=new Date(Date.UTC(year,month,0)).getUTCDate();
+  return [...top,['Method','Sample day extrapolation weighted by period activity. Illustrative emission factor 0.47 kg CO2e per grid kWh.'],
+   ['Building','Gross electricity (kWh)','Solar generation (kWh)','Solar offset (%)','Estimated grid emissions (tCO2e)','Waste diverted (%)'],
+   ...buildings.map((b,i)=>{
+    const consumption=Math.round(b.energy*days*chosen.actual),solar=Math.round(b.solar*days*chosen.actual);
+    return [b.name,consumption,solar,(solar/consumption*100).toFixed(2),((consumption-solar)*.47/1000).toFixed(2),([57,42,44,66,20,6][i]/[86,72,64,102,39,13][i]*100).toFixed(2)];
+   })];
+ }
+ return [...top,['Bill status','Sample charges only'],['Tenant','Building','Start meter (kWh)','End meter (kWh)','Usage (kWh)','Sample tariff (EGP/kWh)','Sample charge (EGP)'],
+  ...meterAccounts.map(item=>{
+   const usage=Math.round((item.end-item.start)*chosen.actual);
+   const precedingUsage=Object.entries(periods).filter(([key])=>key>period&&key!=='2026-11').reduce((total,[,prior])=>total+Math.round((item.end-item.start)*prior.actual),0);
+   const start=period==='2026-11'?item.start:item.start-precedingUsage-usage;
+   return [item.tenant,buildingName(item.building),start,start+usage,usage,item.tariff,(usage*item.tariff).toFixed(2)];
+  })];
+}
+function exportReport(kind){
+ const csv=reportRows(kind).map(row=>row.map(value=>'"'+String(value).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ const blob=new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'});
+ const url=URL.createObjectURL(blob), link=document.createElement('a');
+ link.href=url;link.download='meridian-'+kind+'-'+ui.period+'.csv';
+ document.body.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+ notify('CSV report generated.');
+}
+const pageFunctions=studioPages;
+document.querySelectorAll('[data-icon]').forEach(element=>element.innerHTML=icon(element.dataset.icon));
+document.getElementById('navigation').innerHTML=Object.entries(studioNav).map(([key])=>
+ '<button type="button" class="nav-button" data-page="'+key+'">'+studioNav[key]+'</button>').join('');
+function redraw(){
+ drawMap();drawGraphs();studioDrawCharts();
+}
+function render(focusSelector){
+ document.querySelectorAll('#navigation [data-page]').forEach(element=>{
+  if(element.dataset.page===(ui.page==='buildings'?'portfolio':ui.page)) element.setAttribute('aria-current','page');
+  else element.removeAttribute('aria-current');
+ });
+ document.body.classList.toggle('is-overview',ui.page==='portfolio');
+ document.body.classList.toggle('is-landing',ui.page==='home');
+ document.title=(ui.page==='home'?'Park Operations':sections[ui.page][0])+' | Meridian Park';
+ node.querySelector('.home-video')?.pause();
+ node.innerHTML=pageFunctions[ui.page]();
+ updateZoom();
+ mountOpening();
+ redraw();
+ if(focusSelector) node.querySelector(focusSelector)?.focus({preventScroll:true});
+}
+function route(moveFocus=false){
+ const key=location.hash.slice(1);
+ if(key==='main-content'&&moveFocus) return;
+ ui.page=Object.hasOwn(pageFunctions,key)?key:'home';
+ render(moveFocus?'h1':undefined);
+ if(moveFocus) window.scrollTo(0,0);
+}
+function go(key){
+ if(location.hash==='#'+key) route(true);
+ else location.hash=key;
+}
+window.addEventListener('hashchange',()=>route(true));
+window.addEventListener('resize',redraw);
+document.addEventListener('click',event=>{
+ const control=event.target.closest('button');
+ if(!control) return;
+ const values=control.dataset;
+ if(control.hasAttribute('data-home')) go('home');
+ if(values.page) go(values.page);
+ if(values.map){
+  ui.building=values.map;
+  render('[data-map="'+values.map+'"]');
+ }
+ if(values.building){
+  const b=buildById[values.building];
+  showDialog(b.name,photoDetails(b));
+ }
+ if(values.toWork){
+  ui.workBuilding=values.toWork;ui.workState='all';ui.pmDate='';
+  if(dialog.open) dialog.close();
+  go('maintenance');
+ }
+ if(values.segment){
+  ui[values.segment]=values.value;
+  render('[data-segment="'+values.segment+'"][data-value="'+values.value+'"]');
+ }
+ if(values.work) workDetails(values.work);
+ if(values.ticketState){
+  workChanges={...workChanges,[values.ticketState]:values.value};
+  try{localStorage.setItem('meridian-work-states',JSON.stringify(workChanges));}catch{}
+  dialog.close();
+  render('[data-work="'+values.ticketState+'"]');
+  if(!node.contains(document.activeElement)) node.querySelector('[data-field="workState"]').focus({preventScroll:true});
+  notify(values.ticketState+' updated to '+values.value.toLowerCase()+'.');
+ }
+ if(Object.hasOwn(values,'pmDay')){
+  ui.pmDate=values.pmDay;
+  render(ui.pmDate?'[data-pm-day="'+ui.pmDate+'"]':'[data-pm-step="-1"]');
+ }
+ if(values.pmStep){
+  ui.pmOffset+=Number(values.pmStep);ui.pmDate='';
+  render('[data-pm-step="'+values.pmStep+'"]');
+ }
+ if(Object.hasOwn(values,'lease')) leaseDetails(Number(values.lease));
+ if(Object.hasOwn(values,'accessToggle')){
+  ui.accessPaused=!ui.accessPaused;
+  render('[data-access-toggle]');
+ }
+ if(values.incident) incidentDetails(values.incident);
+ if(values.report) exportReport(values.report);
+ if(Object.hasOwn(values,'close')) dialog.close();
+});
+document.addEventListener('change',event=>{
+ const key=event.target.dataset.field;
+ if(!key||!Object.hasOwn(ui,key)) return;
+ ui[key]=event.target.value;
+ if(key==='workBuilding') ui.pmDate='';
+ render('[data-field="'+key+'"]');
+});
+window.setInterval(()=>{
+ simulationTick++;
+ if(ui.page==='energy') drawGraphs();
+ if(ui.page==='security'&&!ui.accessPaused){
+  advanceAccess();
+  const feed=document.getElementById('access-feed');
+  if(!feed.contains(document.activeElement)) feed.innerHTML=accessRows();
+  const studioFeed=document.getElementById('studio-access-feed');
+  if(studioFeed&&!studioFeed.contains(document.activeElement)) studioFeed.innerHTML=studioAccessRows();
+  node.querySelector('.metrics .metric:last-child .metric-value').textContent=accessLog.filter(item=>item.state==='Denied').length;
+ }
+},10000);
+route();
