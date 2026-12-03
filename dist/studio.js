@@ -12,7 +12,7 @@ Object.assign(icons,{
  target:'<circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="5"/><path d="m11 13 9-9m-4 0h4V1m0 3h3"/>'
 });
 const studioPanel=(title,body,actions='',mark='',style='')=>'<section class="glass '+style+'"><div class="panel-head"><h2>'+(mark?icon(mark):'')+title+'</h2>'+(actions?'<div class="fields">'+actions+'</div>':'')+'</div>'+body+'</section>';
-const studioFrame=(kind,body,details='')=>'<div class="studio '+kind+'"><div class="studio-bg" aria-hidden="true"></div>'+body+'</div>'+(details?'<div class="studio-detail">'+details+'</div>':'');
+const studioFrame=(kind,body)=>'<div class="studio '+kind+'"><div class="studio-bg" aria-hidden="true"></div>'+body+'</div>';
 const studioHero=(title,subtitle,style,actions='')=>'<header class="studio-hero '+style+'"><h1 tabindex="-1">'+title+'</h1><p>'+subtitle+'</p>'+actions+'</header>';
 const studioPark=(key,label)=>'<label class="park-filter"><span class="visually-hidden">Filter '+label+'</span>'+field(key,'Filter '+label,[['all','All Parks'],...buildings.map(b=>[b.id,b.name])],ui[key])+'</label>';
 const studioStat=(mark,label,value,delta='',note='vs. prior day')=>'<article class="stat-glass">'+icon(mark)+'<div class="stat-copy"><span>'+label+'</span><strong>'+value+'</strong></div>'+(delta?'<div class="stat-delta"><strong>'+delta+'</strong><small>'+note+'</small></div>':'')+'</article>';
@@ -41,7 +41,7 @@ function studioOverview(){
  return studioFrame('overview',studioHero('Commercial<br>Parks','Portfolio Overview','portfolio-hero',parkControl)+marks+
  '<div class="portfolio-stats">'+draw('building',buildings.length,'Buildings','buildings')+draw('users',pct(parkOccupancy()),'Occupancy','tenants')+draw('bell',alerts,'Active Alerts','security')+'</div>'+
  '<div class="columns split-overview">'+studioPanel('Portfolio Occupancy',donut)+studioPanel('Occupancy Trend',studioGraph('portfolio','chart-occupancy'),'<div class="small-field">'+field('studioTrend','Occupancy chart range',[['6','Last 6 Months'],['12','Last 12 Months']],String(trendMonths))+'</div>')+
- studioPanel('Priority Issues ('+priorities.length+')',priorities.map(item=>priorityIssue(item)).join(''))+'</div>',portfolioPage());
+ studioPanel('Priority Issues ('+priorities.length+')',priorities.map(item=>priorityIssue(item)).join(''))+'</div>');
 }
 function studioEnergy(){
  const chosen=selectBuildings(ui.utilityBuilding);
@@ -57,7 +57,7 @@ function studioEnergy(){
  return studioFrame('energy',studioHero('Energy &amp;<br>Utilities','Commercial Parks','',studioPark('utilityBuilding','utilities by park'))+
  '<div class="studio-cards">'+studioStat('bolt','Electricity Usage',num(total/1000)+' <b>MWh</b>','▼ −7.8%')+studioStat('water','Water Usage',num(water)+' <b>m³</b>','▼ −5.1%')+studioStat('coins','Utility Cost',money(cost),'▼ −7.6%')+'</div>'+
  '<div class="columns split-energy">'+studioPanel('24-Hour Electricity Demand',studioGraph('demand','chart-tall'),demand)+
- '<div class="column-stack">'+studioPanel('Usage by Building (Today)',table(['Building','Electricity (MWh)','Water (m³)'],rows))+studioPanel('ESG: Emissions vs. Target',emissions)+'</div></div>',energyPage());
+ '<div class="column-stack">'+studioPanel('Usage by Building (Today)',table(['Building','Electricity (MWh)','Water (m³)'],rows))+studioPanel('ESG: Emissions vs. Target',emissions)+'</div></div>');
 }
 function studioMaintenance(){
  const chosen=work.filter(item=>matchBuilding(item,ui.workBuilding)).sort((a,b)=>priorityOrder[a.priority]-priorityOrder[b.priority]);
@@ -75,7 +75,7 @@ function studioMaintenance(){
  const stats='<div class="studio-cards work-metrics">'+studioStat('clipboard','Open Tickets',chosen.filter(x=>workState(x)!=='Completed').length)+studioStat('warning','Overdue Work',chosen.filter(overdue).length)+studioStat('layers','Asset Availability',chosenAssets.length?pct(chosenAssets.filter(x=>x.health>=50).length/chosenAssets.length*100):'—')+'</div>';
  return studioFrame('maintenance',studioHero('Commercial<br>Parks','Maintenance &amp; Assets','short')+
  '<div class="columns split-maint"><div>'+studioPanel('Work-Order Queue',table(['WO #','Description','Priority','Building','Status'],rows),buildingField('workBuilding','Work order building',ui.workBuilding),'tool','work-table')+stats+'</div>'+
- '<div class="column-stack">'+studioPanel('Asset Health',health,'','layers')+'<img class="studio-photo" src="assets/studio-hvac.jpg" alt="Rooftop chillers and ductwork beside illuminated offices at dusk"></div></div>',maintenancePage());
+ '<div class="column-stack">'+studioPanel('Asset Health',health,'','layers')+'<img class="studio-photo" src="assets/studio-hvac.jpg" alt="Rooftop chillers and ductwork beside illuminated offices at dusk"></div></div>');
 }
 function studioAccessRows(){
  const recent=accessLog.filter(item=>matchBuilding(item,ui.accessBuilding)&&(cameraEvent==='all'||item.state===cameraEvent)).slice(0,7);
@@ -94,7 +94,7 @@ function studioSecurity(){
  '<div class="columns split-security">'+studioPanel('Live Cameras',feeds,cameraWallControls(),'camera','security-panel')+
  studioPanel('Access Events','<div id="studio-access-feed">'+eventTable+'</div>',eventFilter,'badgecard','security-panel')+
  '<div class="column-stack">'+studioPanel('Visitor Trend',studioGraph('visitors','chart-short'),trendFilter,'users')+
- studioPanel('Active Security Incidents',open.length?open.map(item=>priorityIssue(item,{level:item.level==='Critical'?'High':'Medium'})).join(''):empty('No active incidents.'),'<strong class="tone">'+open.length+'</strong>','warning')+'</div></div>',securityPage());
+ studioPanel('Active Security Incidents',open.length?open.map(item=>priorityIssue(item,{level:item.level==='Critical'?'High':'Medium'})).join(''):empty('No active incidents.'),'<strong class="tone">'+open.length+'</strong>','warning')+'</div></div>');
 }
 function studioTenants(){
  const chosen=selectBuildings(ui.tenantBuilding),area=sum(chosen,b=>b.area),leased=sum(chosen,b=>b.occupied);
@@ -113,7 +113,7 @@ function studioTenants(){
  ]),'No upcoming renewals for this selection.');
  return studioFrame('occupancy',studioHero('Occupancy &amp;<br>Tenants','Commercial Parks','occupancy-hero',headControls)+
  '<div class="columns split-occupancy">'+studioPanel('Floor Occupancy','<div class="floor-layout"><img src="assets/studio-tower.jpg" alt="Illuminated glass office tower and its floor levels">'+floorTable+'</div>',field('studioFloor','Filter by floor',[['all','All Floors'],...floors.map(f=>[f,f])],floorPick))+
- '<div class="column-stack">'+studioPanel('Tenants &amp; Renewals',renewals)+studioPanel('12-Month Occupancy Trend',studioGraph('tenants','chart-occupancy'),area?'<strong class="tone">+3.2 pp</strong> YoY':'')+'</div></div>',tenantPage());
+ '<div class="column-stack">'+studioPanel('Tenants &amp; Renewals',renewals)+studioPanel('12-Month Occupancy Trend',studioGraph('tenants','chart-occupancy'),area?'<strong class="tone">+3.2 pp</strong> YoY':'')+'</div></div>');
 }
 const studioIncomeShare=building=>building==='all'?1:buildById[building].occupied/sum(buildings,b=>b.occupied);
 function studioFinancials(){
@@ -138,7 +138,7 @@ function studioFinancials(){
  studioStat('tool','OpEx',moneyM(actual),(costDelta>=0?'▲ +':'▼ ')+pct(costDelta),'vs. prior month')+
  studioStat('target','Budget Variance',pct(ratio),money(Math.abs(actual-budget)),ratio>0?'above budget':'below budget')+'</div>'+
  '<div class="columns split-finance">'+studioPanel('Operating Income: Actual vs. Budget',studioGraph('income','chart-medium')+interim,'<span class="chart-legend"><span class="line-tag"><i></i>Actual / forecast</span><span class="line-tag prior"><i></i>Budget</span></span>')+
- studioPanel('OpEx Cost Breakdown',table(['Category','Actual (EGP M)','Budget (EGP M)','Variance'],rows))+'</div>',financialsPage());
+ studioPanel('OpEx Cost Breakdown',table(['Category','Actual (EGP M)','Budget (EGP M)','Variance'],rows))+'</div>');
 }
 const studioPages={home:openingOverview,portfolio:studioOverview,buildings:()=>portfolioPage(true),energy:studioEnergy,maintenance:studioMaintenance,tenants:studioTenants,security:studioSecurity,financials:studioFinancials};
 document.addEventListener('change',event=>{

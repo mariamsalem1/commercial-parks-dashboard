@@ -11,17 +11,17 @@ function maintenancePage(){
  rows.sort(sorters[ui.workSort]);
  const scopedAssets=assets.filter(asset=>matchBuilding(asset,ui.workBuilding)).sort((a,b)=>a.health-b.health);
  return pageTitle('Maintenance & assets','Manage work orders, preventive inspections, and equipment health.')+
- '<div class="metrics">'+metric('Active work orders',openCount('all'),'','Open and in progress','tool')+
+ '<div class="metrics" data-dashboard-panel="maintenance-metrics">'+metric('Active work orders',openCount('all'),'','Open and in progress','tool')+
  metric('Overdue work orders',work.filter(overdue).length,'','Past due in this sample','bell','alert')+
  metric('Upcoming inspections',inspections.filter(item=>item.date>=snapshot).length,'','Across the demo schedule','calendar')+
  metric('Assets to inspect',assets.filter(asset=>asset.health<70).length,'','Health score below 70','chart','blue')+'</div>'+
- '<div class="stack"><section class="panel pad">'+panelHead('Work order queue',rows.length+' '+(rows.length===1?'work order':'work orders'),buildingField('workBuilding','Work order building',ui.workBuilding)+
+ '<div class="stack"><section class="panel pad" data-dashboard-panel="work-orders">'+panelHead('Work order queue',rows.length+' '+(rows.length===1?'work order':'work orders'),buildingField('workBuilding','Work order building',ui.workBuilding)+
  field('workState','Work order status',workOptions,ui.workState)+field('workSort','Sort work orders by',[['priority','Sort by priority'],['due','Sort by due date'],['building','Sort by building']],ui.workSort))+
  table(['Work order','Building','Priority','Due','Status','Action'],rows.map(item=>[
  '<strong>'+item.name+'</strong><span class="sub">'+item.id+' · '+item.owner+'</span>',nowrap(buildingName(item.building)),badge(item.priority),
  nowrap(dayText(item.due)+(overdue(item)?'<span class="sub">'+badge('Overdue')+'</span>':'')),badge(workState(item)),button('Open ticket','data-work="'+item.id+'" aria-label="Open '+item.id+'"')
- ]))+'</section><div class="split equal"><section class="panel pad">'+calendarPanel()+'</section>'+
- '<section class="panel pad">'+panelHead('Asset lifecycle &amp; health','Simulated health scores and replacement horizons.')+
+ ]))+'</section><div class="split equal"><section class="panel pad" data-dashboard-panel="calendar">'+calendarPanel()+'</section>'+
+ '<section class="panel pad" data-dashboard-panel="assets">'+panelHead('Asset lifecycle &amp; health','Simulated health scores and replacement horizons.')+
  (scopedAssets.length?'<div class="meter-list">'+scopedAssets.map(asset=>'<div class="item"><div><strong>'+asset.name+' · '+asset.id+'</strong><p class="muted">'+buildingName(asset.building)+' · '+asset.years+' of '+asset.life+' service years</p><p class="muted">'+asset.warning+'</p></div><div class="bar-scale" aria-label="Health score '+asset.health+' out of 100">'+bar(asset.health,asset.health<50?'critical':asset.health<70?'warning':'')+'<span>'+asset.health+'</span></div></div>').join('')+'</div>':empty('No assets match this building.'))+'</section></div></div>';
 }
 const plannerDay=new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
@@ -122,15 +122,15 @@ function tenantPage(){
  const leased=sum(chosen,b=>b.occupied),area=sum(chosen,b=>b.area);
  const renewals=activeLeases.filter(item=>!item.vacant&&item.date<='2027-02-18').length;
  return pageTitle('Occupancy & tenants','Track lease expirations, space use, and tenant service requests.')+
- '<div class="metrics">'+metric('Leased occupancy',area?pct(leased/area*100):'—','',area?num(leased)+' m² occupied':'No leasable space','users')+
+ '<div class="metrics" data-dashboard-panel="tenant-metrics">'+metric('Leased occupancy',area?pct(leased/area*100):'—','',area?num(leased)+' m² occupied':'No leasable space','users')+
  metric('Upcoming renewals',renewals,'','Through 18 February 2027','calendar')+
  metric('Vacant area',num(area-leased),'m²','Leasable space','building','blue')+
  metric('Foot traffic today',num(sum(activeUsage,item=>item.footfall)),'','Sample visitor and badge counts','shield')+'</div>'+
- '<div class="stack"><section class="panel pad">'+panelHead('Lease expiration timeline','Lease deadlines and vacancy dates across the park.',buildingField('tenantBuilding','Tenant building',ui.tenantBuilding))+
+ '<div class="stack"><section class="panel pad" data-dashboard-panel="leases">'+panelHead('Lease expiration timeline','Lease deadlines and vacancy dates across the park.',buildingField('tenantBuilding','Tenant building',ui.tenantBuilding))+
  leaseTimeline(activeLeases)+'</section>'+
- '<div class="split equal"><section class="panel pad">'+panelHead('Space utilization','Simulated footfall counts and sensor occupancy.')+
+ '<div class="split equal"><section class="panel pad" data-dashboard-panel="space">'+panelHead('Space utilization','Simulated footfall counts and sensor occupancy.')+
  table(['Building','Footfall','Desks','Rooms'],activeUsage.map(item=>[buildingLink(item.building),numeric(num(item.footfall)),numeric(item.desk===null?'—':pct(item.desk)),numeric(item.room===null?'—':pct(item.room))]),'No sample utilization readings for this building.')+
- '</section><section class="panel pad">'+panelHead('Tenant portal requests','Service and space requests from tenants.',field('requestState','Tenant request status',[['all','All requests'],['pending','Pending'],['in-progress','In progress'],['completed','Completed']],ui.requestState))+
+ '</section><section class="panel pad" data-dashboard-panel="requests">'+panelHead('Tenant portal requests','Service and space requests from tenants.',field('requestState','Tenant request status',[['all','All requests'],['pending','Pending'],['in-progress','In progress'],['completed','Completed']],ui.requestState))+
  (activeRequests.length?'<div class="feed">'+activeRequests.map(item=>'<div class="item"><div><strong>'+item.name+'</strong><p class="muted">'+item.tenant+' · '+buildingName(item.building)+' · '+dayText(item.date)+'</p></div>'+badge(item.status)+'</div>').join('')+'</div>':empty('No tenant requests match these filters.'))+'</section></div></div>';
 }
 function leaseDetails(index){
@@ -157,18 +157,18 @@ function securityPage(){
  const listed=incidents.filter(item=>matchBuilding(item,ui.incidentBuilding));
  const active=securityAlarms.filter(item=>item.state==='Active').length;
  return pageTitle('Security & access control','Review access events, camera previews, alarms, and incident reports.')+
- '<div class="metrics">'+metric('Active security alarms',active,'','Portfolio-wide','bell','alert')+
+ '<div class="metrics" data-dashboard-panel="security-metrics">'+metric('Active security alarms',active,'','Portfolio-wide','bell','alert')+
  metric('Cameras available',cameras.filter(item=>item.state==='Normal').length+' / '+cameras.length,'','Simulated camera inventory','shield')+
  metric('Open incidents',incidents.filter(item=>item.status==='Open').length,'','Portfolio-wide','tool')+
  metric('Denied entries',accessLog.filter(item=>item.state==='Denied').length,'','In the current demo feed','users','blue')+'</div>'+
- '<div class="stack"><div class="split"><section class="panel pad">'+panelHead('Access logs',ui.accessPaused?'Demo feed paused':'Simulated events update every 10 seconds.',buildingField('accessBuilding','Access event building',ui.accessBuilding)+button(ui.accessPaused?'Resume feed':'Pause feed','data-access-toggle'))+
+ '<div class="stack"><div class="split"><section class="panel pad" data-dashboard-panel="access">'+panelHead('Access logs',ui.accessPaused?'Demo feed paused':'Simulated events update every 10 seconds.',buildingField('accessBuilding','Access event building',ui.accessBuilding)+button(ui.accessPaused?'Resume feed':'Pause feed','data-access-toggle'))+
  '<div id="access-feed">'+accessRows()+'</div></section>'+
  '<section class="panel pad cctv-detail-panel">'+panelHead('Camera feeds','Simulated camera preview',field('camera','Select security camera',cameras.map(item=>[item.id,item.name]),ui.camera))+
  cameraDetailVideo(cam)+
  '<div class="fields">'+badge(cam.state,slug(cam.state))+'<span class="muted">'+buildingName(cam.building)+'</span></div></section></div>'+
- '<div class="split equal"><section class="panel pad">'+panelHead('Alarm feed','Door and camera events across the site.')+
+ '<div class="split equal"><section class="panel pad" data-dashboard-panel="alarms">'+panelHead('Alarm feed','Door and camera events across the site.')+
  table(['Alarm','Building','Time','State'],securityAlarms.map(item=>['<strong>'+item.name+'</strong><span class="sub">'+item.place+'</span>',buildingName(item.building),nowrap(item.time),badge(item.state,item.state==='Closed'?'closed':slug(item.level))]))+
- '</section><section class="panel pad">'+panelHead('Incident reports','Security and safety events by building.',buildingField('incidentBuilding','Incident building',ui.incidentBuilding))+
+ '</section><section class="panel pad" data-dashboard-panel="incidents">'+panelHead('Incident reports','Security and safety events by building.',buildingField('incidentBuilding','Incident building',ui.incidentBuilding))+
  (listed.length?'<div class="feed">'+listed.map(item=>'<div class="item incident"><div><button class="text-button" data-incident="'+item.id+'">'+item.title+'</button><p class="muted">'+buildingName(item.building)+' · '+dayText(item.date)+'</p></div>'+badge(item.status)+'</div>').join('')+'</div>':empty('No incident reports match this building.'))+'</section></div></div>';
 }
 function incidentDetails(id){

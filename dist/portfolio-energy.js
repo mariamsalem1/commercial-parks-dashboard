@@ -15,17 +15,17 @@ function portfolioPage(buildingDirectory=false){
  });
  const choices=[['work','Open work orders'],['occupancy','Occupancy'],['efficiency','Energy efficiency']];
  return (buildingDirectory?pageTitle('Buildings','Explore the site map and compare all six buildings.'):'<header class="page-title"><div><h2>Portfolio performance</h2><p>Detailed metrics across all six buildings.</p></div><span class="demo-note">Simulated data</span></header>')+
- '<div class="metrics">'+metric('Portfolio occupancy',pct(occupancy),'',num(sum(buildings,item=>item.occupied))+' m² leased','users')+
+ '<div class="metrics" data-dashboard-panel="portfolio-metrics">'+metric('Portfolio occupancy',pct(occupancy),'',num(sum(buildings,item=>item.occupied))+' m² leased','users')+
  metric('Electricity today',num(sum(buildings,item=>item.energy)/1000),'MWh','All 6 buildings · sample day','bolt','blue')+
  metric('Active critical alerts',criticalCount(),'','Facilities and security','bell','alert')+
  metric('Monthly NOI',compact(monthlyNoi('2026-11'))+'M','EGP','November forecast','money')+'</div>'+
- '<div class="stack"><div class="split"><section class="panel map-panel">'+panelHead('Interactive site map','Select a building to see its status and key readings.')+
+ '<div class="stack"><div class="split" data-dashboard-panel="site-map"><section class="panel map-panel">'+panelHead('Interactive site map','Select a building to see its status and key readings.')+
  '<div class="map map--aerial"><img class="aerial-image" src="assets/park-aerial.jpg" width="1536" height="864" loading="lazy" alt="Illustrative aerial view of six commercial park buildings around a palm-lined plaza">'+
  buildings.map(building=>{const status=buildingStatus(building);return '<button type="button" class="map-node '+slug(status)+'" style="left:'+building.x+'%;top:'+building.y+'%" data-map="'+building.id+'" aria-label="'+building.name+', '+status+'" aria-pressed="'+(b===building)+'"><i></i>'+building.short+'</button>';}).join('')+
  '</div><div class="legend"><span><i class="normal"></i>Normal</span><span><i class="maintenance"></i>Maintenance</span><span><i class="critical"></i>Critical</span><span class="map-note">Illustrative aerial · not to scale</span></div></section>'+
  '<section class="panel site-building" aria-label="Selected building"><div class="site-photo">'+buildingImg(b)+badge(buildingStatus(b))+'</div><div class="site-details"><div><h2>'+b.name+'</h2><p class="muted">'+b.kind+' · '+b.zone+'</p></div>'+
  '<div class="site-grid"><div><span class="muted">Occupancy</span><strong>'+(b.area?pct(occupiedRate(b)):'—')+'</strong></div><div><span class="muted">Open work orders</span><strong>'+openCount(b.id)+'</strong></div><div><span class="muted">Electricity today</span><strong>'+num(b.energy)+' kWh</strong></div><div><span class="muted">Water today</span><strong>'+num(b.water)+' m³</strong></div></div>'+button('View building details','data-building="'+b.id+'"','primary')+'</div></section></div>'+
- '<section class="panel pad">'+panelHead('Building comparison','Energy intensity is today’s electricity per square metre of leasable space.',field('rank','Rank buildings by',choices,ui.rank))+
+ '<section class="panel pad" data-dashboard-panel="comparison">'+panelHead('Building comparison','Energy intensity is today’s electricity per square metre of leasable space.',field('rank','Rank buildings by',choices,ui.rank))+
  table(['Building','Status','Occupancy','Electricity today','kWh/m²','Open work orders'],rows)+'</section></div>';
 }
 const utilities={energy:{label:'Electricity',daily:'kWh',instant:'kW',icon:'bolt',capacity:.0605},
@@ -63,17 +63,17 @@ function energyPage(){
  const diverted=sum(chosen,b=>[57,42,44,66,20,6][buildings.indexOf(b)]);
  const chart=utilitySeries();
  return pageTitle('Energy & utilities','Track consumption, tariff demand, and sustainability performance.')+
- '<div class="metrics">'+metric('Electricity',num(total),'kWh','Sample day · '+scope,'bolt')+
+ '<div class="metrics" data-dashboard-panel="energy-metrics">'+metric('Electricity',num(total),'kWh','Sample day · '+scope,'bolt')+
  metric('Water',num(sum(chosen,b=>b.water)),'m³','Sample day · '+scope,'water','blue')+
  metric('HVAC electricity',num(sum(chosen,b=>b.hvac)),'kWh','Included in electricity total','tool')+
  metric('Solar generation',num(solar),'kWh',pct(solar/total*100)+' of electricity use','leaf')+'</div>'+
- '<div class="stack"><div class="split"><section class="panel pad">'+panelHead('Consumption breakdown',scope+' · '+chart.unit,buildingField('utilityBuilding','Utility building',ui.utilityBuilding))+
+ '<div class="stack"><div class="split"><section class="panel pad" data-dashboard-panel="demand">'+panelHead('Consumption breakdown',scope+' · '+chart.unit,buildingField('utilityBuilding','Utility building',ui.utilityBuilding))+
  '<div class="fields">'+segments('utility','Utility type',utilityOptions,ui.utility)+segments('utilityRange','Utility time range',rangeOptions,ui.utilityRange)+'</div>'+graph('consumption')+'</section>'+
- '<section class="panel pad">'+panelHead('Peak demand tracking','Park-wide · sample demand threshold')+graph('peak',true)+
+ '<section class="panel pad" data-dashboard-panel="peak">'+panelHead('Peak demand tracking','Park-wide · sample demand threshold')+graph('peak',true)+
  '<div class="chart-key muted"><span><i class="line-swatch"></i>Demand</span><span><i class="line-swatch threshold"></i>2,900 kW threshold</span></div><div class="notice" id="peak-alert"></div></section></div>'+
- '<div class="split equal"><section class="panel pad">'+panelHead('Usage by building','Sample day · demand at each property is metered separately.')+
+ '<div class="split equal"><section class="panel pad" data-dashboard-panel="usage">'+panelHead('Usage by building','Sample day · demand at each property is metered separately.')+
  table(['Building','Electricity','Water','HVAC'],chosen.map(b=>[buildingLink(b.id),numeric(num(b.energy)+' kWh'),numeric(num(b.water)+' m³'),numeric(num(b.hvac)+' kWh')]))+
- '</section><section class="panel pad">'+panelHead('Sustainability &amp; ESG',scope+' · sample day')+
+ '</section><section class="panel pad" data-dashboard-panel="esg">'+panelHead('Sustainability &amp; ESG',scope+' · sample day')+
  '<div class="meter-list"><div class="item"><div><strong>Grid electricity emissions</strong><p class="muted">Estimated at 0.47 kg CO₂e per grid kWh</p></div><strong>'+num(carbon)+' t CO₂e</strong></div>'+
  '<div class="item"><div><strong>Solar offset</strong><p class="muted">'+num(solar)+' kWh generated on site</p></div><strong>'+pct(solar/total*100)+'</strong></div>'+
  '<div class="item"><div><strong>Waste diverted</strong><p class="muted">'+num(diverted)+' kg diverted of '+num(waste)+' kg total</p></div><strong>'+pct(diverted/waste*100)+'</strong></div></div></section></div></div>';

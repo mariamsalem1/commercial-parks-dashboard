@@ -6,15 +6,15 @@ function financialsPage(){
  const delta=actual-budget,scope=ui.financeBuilding==='all'?'All buildings':buildingName(ui.financeBuilding);
  const period=periods[ui.period];
  return pageTitle('Financials & reporting','Compare operating expenses and download portfolio reports.')+
- '<div class="metrics">'+metric('OpEx budget',compact(budget)+'M','EGP','Filtered OpEx · '+scope,'money')+
+ '<div class="metrics" data-dashboard-panel="finance-metrics">'+metric('OpEx budget',compact(budget)+'M','EGP','Filtered OpEx · '+scope,'money')+
  metric('OpEx actual',compact(actual)+'M','EGP','Filtered OpEx · '+scope,'chart','blue')+
  metric('OpEx variance',pct((delta/budget)*100),'',delta>0?'Above filtered budget':delta<0?'Below filtered budget':'Matches filtered budget','tool',delta>0?'alert':'')+
  metric('Park monthly NOI',compact(monthlyNoi(ui.period))+'M','EGP','All buildings · '+period.label,'building')+'</div>'+
- '<div class="stack"><section class="panel pad">'+panelHead('Budget vs. actuals','Expense detail in EGP · '+period.label,field('period','Financial reporting period',Object.entries(periods).map(([key,value])=>[key,value.label]),ui.period)+
+ '<div class="stack"><section class="panel pad" data-dashboard-panel="costs">'+panelHead('Budget vs. actuals','Expense detail in EGP · '+period.label,field('period','Financial reporting period',Object.entries(periods).map(([key,value])=>[key,value.label]),ui.period)+
  buildingField('financeBuilding','Finance building',ui.financeBuilding)+field('financeCategory','Expense category',[['all','All categories'],...financeCategories.map(name=>[name,name])],ui.financeCategory))+
  table(['Building','Expense category','Budget','Actual','Variance'],[...rows.map(row=>[buildingLink(row.building),row.category,numeric(money(row.budget)),numeric(money(row.actual)),numeric(variance(row.actual-row.budget))]),
  ['<strong>Total</strong>','',numeric('<strong>'+money(budget)+'</strong>'),numeric('<strong>'+money(actual)+'</strong>'),numeric('<strong>'+variance(delta)+'</strong>')]])+
- '</section><section class="panel pad">'+panelHead('Automated reports','Generate portfolio-wide CSV files for '+period.label+'.')+
+ '</section><section class="panel pad" data-dashboard-panel="reports">'+panelHead('Automated reports','Generate portfolio-wide CSV files for '+period.label+'.')+
  '<div class="report-list">'+[
   ['executive','Monthly executive summary','Occupancy, open work orders, NOI and operating expenses.'],
   ['esg','ESG metrics summary','Estimated grid emissions, solar offsets, and waste diversion.'],
@@ -72,11 +72,17 @@ function render(focusSelector){
  });
  document.body.classList.toggle('is-overview',ui.page==='portfolio');
  document.body.classList.toggle('is-landing',ui.page==='home');
+ document.body.classList.toggle('is-dashboard',ui.page!=='home');
+ document.body.classList.toggle('is-detail',ui.page!=='home'&&dashboardView!=='overview');
  document.title=(ui.page==='home'?'Park Operations':sections[ui.page][0])+' | Meridian Park';
  node.querySelector('.home-video')?.pause();
  disposeCameraWall();
  disposeCameraWall=()=>{};
- node.innerHTML=pageFunctions[ui.page]();
+ const savedScroll=node.querySelector('.dashboard-scroll');
+ const top=savedScroll?.scrollTop||0;
+ node.innerHTML=dashboardBody();
+ const nextScroll=node.querySelector('.dashboard-scroll');
+ if(nextScroll) nextScroll.scrollTop=top;
  updateZoom();
  mountOpening();
  mountCameraWall();
@@ -84,11 +90,17 @@ function render(focusSelector){
  if(focusSelector) node.querySelector(focusSelector)?.focus({preventScroll:true});
 }
 function route(moveFocus=false){
- const key=location.hash.slice(1);
+ const [key,requested]=location.hash.slice(1).split('/');
  if(key==='main-content'&&moveFocus) return;
- ui.page=Object.hasOwn(pageFunctions,key)?key:'home';
+ ui.page=key==='buildings'?'portfolio':Object.hasOwn(pageFunctions,key)?key:'home';
+ const section=dashboardViews[ui.page];
+ const view=key==='buildings'?'site-map':requested;
+ dashboardView=section?.tabs.some(([id])=>id===view)?view:'overview';
  render(moveFocus?'h1':undefined);
- if(moveFocus) window.scrollTo(0,0);
+ if(moveFocus){
+  node.querySelector('.dashboard-scroll')?.scrollTo(0,0);
+  window.scrollTo(0,0);
+ }
 }
 function go(key){
  if(location.hash==='#'+key) route(true);
@@ -113,7 +125,7 @@ document.addEventListener('click',event=>{
  if(values.toWork){
   ui.workBuilding=values.toWork;ui.workState='all';ui.pmDate='';
   if(dialog.open) dialog.close();
-  go('maintenance');
+  go('maintenance/work-orders');
  }
  if(values.segment){
   ui[values.segment]=values.value;
@@ -125,7 +137,7 @@ document.addEventListener('click',event=>{
   try{localStorage.setItem('meridian-work-states',JSON.stringify(workChanges));}catch{}
   dialog.close();
   render('[data-work="'+values.ticketState+'"]');
-  if(!node.contains(document.activeElement)) node.querySelector('[data-field="workState"]').focus({preventScroll:true});
+  if(!node.contains(document.activeElement)) node.querySelector('[data-field="workState"], h1')?.focus({preventScroll:true});
   notify(values.ticketState+' updated to '+values.value.toLowerCase()+'.');
  }
  if(Object.hasOwn(values,'pmDay')){
@@ -166,10 +178,12 @@ window.setInterval(()=>{
  if(ui.page==='security'&&!ui.accessPaused){
   advanceAccess();
   const feed=document.getElementById('access-feed');
-  if(!feed.contains(document.activeElement)) feed.innerHTML=accessRows();
+  if(feed&&!feed.contains(document.activeElement)) feed.innerHTML=accessRows();
   const studioFeed=document.getElementById('studio-access-feed');
   if(studioFeed&&!studioFeed.contains(document.activeElement)) studioFeed.innerHTML=studioAccessRows();
-  node.querySelector('.metrics .metric:last-child .metric-value').textContent=accessLog.filter(item=>item.state==='Denied').length;
+  const denied=node.querySelector('[data-dashboard-panel="security-metrics"] .metric:last-child .metric-value');
+  if(denied) denied.textContent=accessLog.filter(item=>item.state==='Denied').length;
+
  }
 },10000);
 route();

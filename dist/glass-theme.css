@@ -1,0 +1,71 @@
+/* Shared frosted surfaces over the park photography. */
+.studio-site{
+ --frost:linear-gradient(142deg,#244b597a 0%,#0d283696 52%,#0b202abd 100%);
+ --frost-control:linear-gradient(145deg,#284d59a3,#0d2530d9);
+ --frost-stroke:#b0e9f254;
+ --frost-shadow:0 10px 30px #00101348,inset 0 1px 0 #cff7ff20;
+ --glass:var(--frost);
+}
+.is-detail .shell{
+ background:#04191f url("assets/subtab-park-dusk.png") right center/cover no-repeat;
+}
+.is-detail .dashboard-scroll{
+ background:linear-gradient(110deg,#0318203d,#03182006 60%,#03182020);
+}
+.studio-site .park-nav,.studio-site.is-overview .park-nav,.studio-site.is-landing .park-nav,.studio-site .dashboard-tabs{
+ background:linear-gradient(105deg,#08232dc7,#0a23309c);
+ border-color:#b6f2fc45;
+ backdrop-filter:blur(17px) saturate(130%);
+}
+.studio-site .park-nav .nav-button[aria-current="page"],.studio-site .dashboard-tabs a[aria-current="page"]{
+ background:linear-gradient(140deg,#4ee8e82d,#24858a23);
+}
+.studio-site .dashboard-tabs a:hover,.studio-site .park-nav .nav-button:hover{background-color:#7de8ee1d}
+.studio-site .studio .glass,.studio-site .studio .stat-glass,.studio-site .studio .ribbon,
+.studio-site .panel,.studio-site .metric,.studio-site .opening .opening-kpi,
+.studio-site .opening .home-info,.studio-site dialog{
+ background:var(--frost);
+ border-color:var(--frost-stroke);
+ box-shadow:var(--frost-shadow);
+ backdrop-filter:blur(16px) saturate(125%);
+}
+.studio-site .opening .opening-kpi,.studio-site .studio .portfolio-stat{
+ background:linear-gradient(135deg,#1c46558f,#071f2ac4);
+}
+.studio-site .studio .ytd-ribbon{
+ background:#16363b61;
+ backdrop-filter:none;
+}
+.studio-site .opening .home-info,.studio-site dialog{
+ background:linear-gradient(142deg,#1c4150e8,#071f2bed);
+}
+.studio-site .select,.studio-site .park-filter select,.studio-site .button:not(.primary),
+.studio-site .close,.studio-site .segments,.studio-site .opening-zoom,.studio-site .opening-motion{
+ background:var(--frost-control);
+ border-color:#a7e4ef61;
+ box-shadow:inset 0 1px #d6faff13;
+}
+.studio-site .button:not(.primary):hover,.studio-site .close:hover{background:#245564d9}
+.studio-site .segments button[aria-pressed=true],.studio-site .calendar button[aria-pressed=true]{
+ background:#28606f98;color:#b3fff8
+}
+.studio-site :focus-visible{outline-color:#7bfcf2}
+.studio-site .table td,.studio-site .table th{border-color:#91c3cf43}
+.studio-site .dashboard-panels .table thead th{background:#183945ee;color:#eaf9fc}
+.studio-site .inspection-planner .planner-week,.studio-site .lease-header,
+.studio-site .lease-lane-name{background:#183944c9;border-color:#77a8b44d}
+.studio-site .planner-day{background:#09253261;border-color:#77a8b44d}
+.studio-site .planner-day.adjacent{background:#051e285c}
+.studio-site .planner-day.scheduled{background:#1b4c5b60}
+.studio-site .planner-day:hover,.studio-site .planner-day.scheduled:hover{background:#286376a8}
+.studio-site .planner-day[aria-pressed=true]{background:#235765a8}
+.studio-site .lease-scroll{background:#09263067;border-color:#87b5c06b}
+.studio-site .map--aerial,.studio-site .cctv-tile,.studio-site .site-photo{
+ border-color:#a8dce758;
+}
+@media(max-width:800px){
+ .is-detail .shell{background-position:65% center}
+}
+@supports not (backdrop-filter:blur(1px)){
+ .studio-site{--frost:linear-gradient(142deg,#1a3a48eb,#0b202aea)}
+}

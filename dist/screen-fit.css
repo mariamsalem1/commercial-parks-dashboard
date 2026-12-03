@@ -1,0 +1,64 @@
+
+/* Keep the section and view navigation visible while a dense panel scrolls. */
+body.is-dashboard .shell{height:100dvh;min-height:0;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+.studio-site.is-dashboard .park-nav{position:relative;inset:auto}
+body.is-dashboard main{display:grid;grid-template-rows:minmax(0,1fr);min-height:0;min-width:0}
+body.is-dashboard .footer{display:none}
+body.is-dashboard .content:not(:empty){display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;min-width:0;width:100%;max-width:none}
+.dashboard-tabs{display:flex;gap:4px 8px;align-items:center;padding:5px clamp(8px,2vw,30px);background:#0b232c;border-bottom:1px solid #2c4851;overflow:auto;scrollbar-width:thin}
+.dashboard-tabs a{flex:none;display:block;padding:7px 10px;border-radius:5px;color:#c6dcdf;text-decoration:none;font-size:13px;white-space:nowrap}
+.dashboard-tabs a:hover{background:#17383e;color:#fff}
+.dashboard-tabs a[aria-current="page"]{background:#16454a;color:#9bfffa;font-weight:700}
+.dashboard-tabs a:focus-visible{outline-offset:-2px}
+.dashboard-scroll{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.dashboard-scroll>.studio{min-height:100%;padding-top:0}
+.dashboard-detail{display:flex;flex-direction:column;gap:12px;min-width:0;max-width:1560px;min-height:100%;padding:clamp(12px,2vw,26px);margin:0 auto}
+.dashboard-detail-heading{display:flex;align-items:center;gap:10px 18px;justify-content:space-between;flex-wrap:wrap}
+.dashboard-detail-heading h1{font-size:clamp(23px,2.45vw,39px);line-height:1.15}
+.dashboard-panels{min-width:0;display:grid;gap:12px;align-content:start}
+.dashboard-panels>.panel,.dashboard-panels>.split,.camera-workspace>.panel{min-width:0}
+.dashboard-panels-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dashboard-panels .metrics{margin-bottom:0}
+.dashboard-panels .table-wrap{max-height:min(55dvh,580px)}
+.dashboard-panels .table thead th{position:sticky;top:0;z-index:1;background:#10232b}
+.dashboard-panels .map--aerial{width:min(100%,calc(55dvh * 16 / 9));margin-inline:auto}
+.camera-workspace .cctv-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.camera-workspace .cctv-tile{height:clamp(68px,calc((100dvh - 265px)/3),170px);aspect-ratio:auto}
+.camera-workspace .cctv-preview-video{object-fit:contain}
+@media(min-width:801px){
+ body.is-dashboard .dashboard-scroll>.studio{--s:min(calc(100vw / 1672),max(.34px,calc((100dvh - 116px) / 883)));padding-bottom:12px}
+ .dashboard-scroll .studio.security .cctv-tile{aspect-ratio:auto;height:clamp(56px,calc(var(--s)*125),145px)}
+ .detail-calendar .inspection-planner{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(240px,1fr);grid-template-areas:"head head" "week agenda" "grid agenda" "key agenda";grid-template-rows:auto auto auto auto;column-gap:18px}
+ .detail-calendar .panel-head{grid-area:head}
+ .detail-calendar .planner-week{grid-area:week}
+ .detail-calendar .planner-grid{grid-area:grid}
+ .detail-calendar .planner-key{grid-area:key}
+ .detail-calendar .planner-agenda{grid-area:agenda;margin-top:0;min-width:0}
+ .detail-calendar .planner-day{min-height:clamp(34px,7dvh,60px)}
+}
+@media(max-width:800px){
+ .dashboard-tabs{gap:2px 5px;padding:4px 7px}
+ .dashboard-tabs a{padding:6px 8px;font-size:12px}
+ .dashboard-scroll>.studio{padding-top:8px}
+ .dashboard-scroll .studio .studio-hero.portfolio-hero{min-height:228px}
+ .dashboard-scroll .studio .opening-pin[data-landmark]{top:200px}
+ .dashboard-panels-pair{grid-template-columns:minmax(0,1fr)}
+ .dashboard-detail .map--aerial .aerial-image{object-fit:cover}
+ .camera-workspace .cctv-grid{gap:5px}
+ .camera-workspace .cctv-tile{height:auto;aspect-ratio:4 / 3}
+}
+
+body.is-dashboard .content:not(:empty){height:100%;margin:0;overflow:hidden}
+.dashboard-panels-pair>.metrics{grid-column:1/-1}
+@media(min-width:801px){
+ .dashboard-scroll>.studio .fin-hero{height:calc(var(--s)*184)}
+}
+@media(max-width:800px){
+ .dashboard-tabs{flex-wrap:wrap}
+}
+
+@media(min-width:801px){
+ .dashboard-scroll>.studio.hero-finance .chart-medium{--plot:calc(var(--s)*256)}
+ .dashboard-scroll>.studio.hero-finance .columns>.glass{min-height:calc(var(--s)*452)}
+}
+.dashboard-scroll>.studio>.studio-bg{max-height:100%}
