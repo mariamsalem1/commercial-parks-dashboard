@@ -1,0 +1,63 @@
+/* Interactive cards share the dashboard's frosted surfaces and focus ring. */
+.studio-site {
+ --card-highlight: #75f8ec;
+ --card-glow: 0 0 0 1px #75f8ec55, 0 0 20px #39e8dd36, var(--frost-shadow);
+ --card-tint: #63f6ec1c;
+}
+.studio-site .card-action {
+ color: inherit;
+ text-decoration: none;
+ cursor: pointer;
+}
+.studio-site .metric { display: block; }
+.studio-site .panel-link:hover,
+.studio-site .panel-link:focus-visible { color: #a2fff8; }
+.studio-site .panel-link span { color: #75f8ec; }
+
+.studio-site :is(.opening-kpi,.glass,.stat-glass,.metric,.panel,.cctv-tile,.ribbon,.home-info,.report,.issue,.map-node,.opening-pin,.ribbon-link) {
+ transition: border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
+}
+.studio-site .ribbon-link {
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ width: 100%;
+ gap: inherit;
+ padding: 4px;
+ border-radius: 6px;
+}
+.studio-site .report.card-action {
+ width: 100%;
+ padding-inline: 8px;
+ border-inline: 0;
+ border-bottom: 0;
+ background: transparent;
+ font: inherit;
+ text-align: left;
+}
+.studio-site .report .muted { display: block; margin-top: 2px; }
+
+@media (hover: hover) {
+ .studio-site :is(.opening .opening-kpi,.studio .glass,.studio .stat-glass,.metric,.panel,.cctv-tile,.studio .ribbon,.home-info,.map-node,.opening-pin):hover {
+  border-color: var(--card-highlight);
+  box-shadow: var(--card-glow);
+ }
+ .studio-site :is(.report.card-action,.issue,.ribbon-link):hover,
+ .studio-site .table tbody tr:has(button:hover) { background-color: var(--card-tint); }
+}
+.studio-site :is(.opening .opening-kpi,.studio .glass,.studio .stat-glass,.metric,.panel,.cctv-tile,.studio .ribbon,.home-info,.map-node,.opening-pin):focus-visible,
+.studio-site :is(.glass,.panel,.home-info,.ribbon):has(:focus-visible),
+.studio-site :is([data-card-panel],[data-dashboard-panel]):has(h2:focus) {
+ border-color: var(--card-highlight);
+ box-shadow: var(--card-glow);
+}
+.studio-site :is(.report.card-action,.issue,.ribbon-link):focus-visible,
+.studio-site .table tbody tr:has(button:focus-visible) { background-color: var(--card-tint); }
+.studio-site .card-action:focus-visible { outline-offset: -3px; }
+
+@media (max-width: 760px) {
+ .studio-site .ribbon-link { flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) {
+ .studio-site :is(.opening-kpi,.glass,.stat-glass,.metric,.panel,.cctv-tile,.ribbon,.home-info,.report,.issue,.map-node,.opening-pin,.ribbon-link) { transition: none; }
+}

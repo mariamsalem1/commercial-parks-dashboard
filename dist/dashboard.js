@@ -6,10 +6,10 @@ function financialsPage(){
  const delta=actual-budget,scope=ui.financeBuilding==='all'?'All buildings':buildingName(ui.financeBuilding);
  const period=periods[ui.period];
  return pageTitle('Financials & reporting','Compare operating expenses and download portfolio reports.')+
- '<div class="metrics" data-dashboard-panel="finance-metrics">'+metric('OpEx budget',compact(budget)+'M','EGP','Filtered OpEx · '+scope,'money')+
- metric('OpEx actual',compact(actual)+'M','EGP','Filtered OpEx · '+scope,'chart','blue')+
- metric('OpEx variance',pct((delta/budget)*100),'',delta>0?'Above filtered budget':delta<0?'Below filtered budget':'Matches filtered budget','tool',delta>0?'alert':'')+
- metric('Park monthly NOI',compact(monthlyNoi(ui.period))+'M','EGP','All buildings · '+period.label,'building')+'</div>'+
+ '<div class="metrics" data-dashboard-panel="finance-metrics">'+metric('OpEx budget',compact(budget)+'M','EGP','Filtered OpEx · '+scope,'money','financials/costs/costs')+
+ metric('OpEx actual',compact(actual)+'M','EGP','Filtered OpEx · '+scope,'chart','financials/costs/costs','blue')+
+ metric('OpEx variance',pct((delta/budget)*100),'',delta>0?'Above filtered budget':delta<0?'Below filtered budget':'Matches filtered budget','tool','financials/costs/costs',delta>0?'alert':'')+
+ metric('Park monthly NOI',compact(monthlyNoi(ui.period))+'M','EGP','All buildings · '+period.label,'building','financials/reports')+'</div>'+
  '<div class="stack"><section class="panel pad" data-dashboard-panel="costs">'+panelHead('Budget vs. actuals','Expense detail in EGP · '+period.label,field('period','Financial reporting period',Object.entries(periods).map(([key,value])=>[key,value.label]),ui.period)+
  buildingField('financeBuilding','Finance building',ui.financeBuilding)+field('financeCategory','Expense category',[['all','All categories'],...financeCategories.map(name=>[name,name])],ui.financeCategory))+
  table(['Building','Expense category','Budget','Actual','Variance'],[...rows.map(row=>[buildingLink(row.building),row.category,numeric(money(row.budget)),numeric(money(row.actual)),numeric(variance(row.actual-row.budget))]),
@@ -19,7 +19,7 @@ function financialsPage(){
   ['executive','Monthly executive summary','Occupancy, open work orders, NOI and operating expenses.'],
   ['esg','ESG metrics summary','Estimated grid emissions, solar offsets, and waste diversion.'],
   ['billing','Tenant utility sub-metering bills','Sample meter readings, usage, rates, and charges by tenant.']
- ].map(([id,title,note])=>'<div class="report"><div><strong>'+title+'</strong><p class="muted">'+note+'</p></div>'+button(icon('download')+' Download CSV','data-report="'+id+'" aria-label="Download '+title+' CSV"')+'</div>').join('')+'</div></section></div>';
+ ].map(([id,title,note])=>'<button type="button" class="report card-action" data-report="'+id+'"><span><strong>'+title+'</strong><span class="muted">'+note+'</span></span><span class="button">'+icon('download')+' Download CSV</span></button>').join('')+'</div></section></div>';
 }
 function reportRows(kind){
  const period=ui.period, chosen=periods[period], rows=financeRows(period);
@@ -89,17 +89,39 @@ function render(focusSelector){
  redraw();
  if(focusSelector) node.querySelector(focusSelector)?.focus({preventScroll:true});
 }
+const cardFilters={
+ 'energy/demand':['utility',utilityOptions.map(([value])=>value)],
+ 'maintenance/work-orders':['workState',workOptions.map(([value])=>value)],
+ 'security/access':['accessResult',accessResults.map(([value])=>value)],
+ 'financials/costs':['financeCategory',financeCategories]
+};
+
 function route(moveFocus=false){
- const [key,requested]=location.hash.slice(1).split('/');
+ const [path,query]=location.hash.slice(1).split('?');
+ const [key,requested,panelKey]=path.split('/');
  if(key==='main-content'&&moveFocus) return;
  ui.page=key==='buildings'?'portfolio':Object.hasOwn(pageFunctions,key)?key:'home';
  const section=dashboardViews[ui.page];
  const view=key==='buildings'?'site-map':requested;
  dashboardView=section?.tabs.some(([id])=>id===view)?view:'overview';
- render(moveFocus?'h1':undefined);
+ const filter=cardFilters[ui.page+'/'+dashboardView];
+ if(filter){
+  const [name,allowed]=filter;
+  const value=new URLSearchParams(query).get(name);
+  if(allowed.includes(value)) ui[name]=value;
+ }
+ render(moveFocus&&!panelKey?'h1':undefined);
  if(moveFocus){
   node.querySelector('.dashboard-scroll')?.scrollTo(0,0);
   window.scrollTo(0,0);
+ }
+ if(panelKey){
+  const panel=Array.from(node.querySelectorAll('[data-card-panel],[data-dashboard-panel]')).find(element=>
+   element.dataset.cardPanel===panelKey||element.dataset.dashboardPanel===panelKey);
+  const heading=panel?.querySelector('h2')||node.querySelector('h1');
+  heading?.setAttribute('tabindex','-1');
+  if(moveFocus) heading?.focus({preventScroll:true});
+  panel?.scrollIntoView({block:'nearest'});
  }
 }
 function go(key){
@@ -109,6 +131,12 @@ function go(key){
 window.addEventListener('hashchange',()=>route(true));
 window.addEventListener('resize',redraw);
 document.addEventListener('click',event=>{
+ const link=event.target.closest('a.card-action');
+ if(link?.hash===location.hash&&event.button===0&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){
+  event.preventDefault();
+  route(true);
+  return;
+ }
  const control=event.target.closest('button');
  if(!control) return;
  const values=control.dataset;

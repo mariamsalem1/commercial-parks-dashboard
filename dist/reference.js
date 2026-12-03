@@ -9,7 +9,7 @@ let parkZoom=0;
 let parkScope='all';
 const pinIcon='<svg class="icon" viewBox="0 0 28 34" aria-hidden="true"><path fill-rule="evenodd" d="M14 1.5a11.5 11.5 0 0 0-11.5 11.4c0 8.2 11.5 19.6 11.5 19.6S25.5 21.1 25.5 12.9A11.5 11.5 0 0 0 14 1.5Zm0 5.4a5.8 5.8 0 1 1 0 11.6 5.8 5.8 0 0 1 0-11.6Z"/></svg>';
 function openingMetric(symbol,value,label,page){
- return '<button type="button" class="opening-kpi" data-page="'+page+'">'+icon(symbol)+'<div><strong>'+value+'</strong><span>'+label+'</span></div></button>';
+ return cardLink(page,'opening-kpi',icon(symbol)+'<div><strong>'+value+'</strong><span>'+label+'</span></div>');
 }
 function openingOverview(){
  const activeAlerts=work.filter(item=>item.priority==='Critical'&&workState(item)!=='Completed').length+
@@ -21,7 +21,7 @@ function openingOverview(){
   '<div class="opening-shade"></div><div class="opening-title">'+
   '<h1 id="opening-title" tabindex="-1">Commercial<br>Parks</h1><p>Portfolio Overview</p>'+
   '<label class="park-filter"><span class="visually-hidden">Filter by park</span><select id="park-scope"><option value="all"'+(parkScope==='all'?' selected':'')+'>All Parks</option><option value="meridian"'+(parkScope==='meridian'?' selected':'')+'>Meridian Park</option></select></label></div>'+
-  '<div class="opening-kpis" aria-label="Portfolio highlights">'+openingMetric('building',buildings.length,'Buildings','buildings')+openingMetric('users',pct(parkOccupancy()),'Occupancy','tenants')+openingMetric('bell',activeAlerts,'Active Alerts','security')+'</div>'+
+  '<div class="opening-kpis" aria-label="Portfolio highlights">'+openingMetric('building',buildings.length,'Buildings','portfolio/site-map')+openingMetric('users',pct(parkOccupancy()),'Occupancy','tenants/leases')+openingMetric('bell',activeAlerts,'Active Alerts','portfolio/overview/priority-issues')+'</div>'+
   '<button type="button" class="opening-motion" aria-label="Play opening video" title="Play opening video">'+motionIcons.play+'</button>'+
   '<div class="opening-zoom" role="group" aria-label="Park scene zoom">'+
   '<button type="button" data-zoom="-1" aria-label="Zoom out">−</button><button type="button" data-zoom="1" aria-label="Zoom in">+</button></div></section>';

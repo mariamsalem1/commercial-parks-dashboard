@@ -15,10 +15,10 @@ function portfolioPage(buildingDirectory=false){
  });
  const choices=[['work','Open work orders'],['occupancy','Occupancy'],['efficiency','Energy efficiency']];
  return (buildingDirectory?pageTitle('Buildings','Explore the site map and compare all six buildings.'):'<header class="page-title"><div><h2>Portfolio performance</h2><p>Detailed metrics across all six buildings.</p></div><span class="demo-note">Simulated data</span></header>')+
- '<div class="metrics" data-dashboard-panel="portfolio-metrics">'+metric('Portfolio occupancy',pct(occupancy),'',num(sum(buildings,item=>item.occupied))+' m² leased','users')+
- metric('Electricity today',num(sum(buildings,item=>item.energy)/1000),'MWh','All 6 buildings · sample day','bolt','blue')+
- metric('Active critical alerts',criticalCount(),'','Facilities and security','bell','alert')+
- metric('Monthly NOI',compact(monthlyNoi('2026-11'))+'M','EGP','November forecast','money')+'</div>'+
+ '<div class="metrics" data-dashboard-panel="portfolio-metrics">'+metric('Portfolio occupancy',pct(occupancy),'',num(sum(buildings,item=>item.occupied))+' m² leased','users','tenants/leases')+
+ metric('Electricity today',num(sum(buildings,item=>item.energy)/1000),'MWh','All 6 buildings · sample day','bolt','energy/demand/demand?utility=energy','blue')+
+ metric('Active critical alerts',criticalCount(),'','Facilities and security','bell','portfolio/overview/priority-issues','alert')+
+ metric('Monthly NOI',compact(monthlyNoi('2026-11'))+'M','EGP','November forecast','money','financials/reports')+'</div>'+
  '<div class="stack"><div class="split" data-dashboard-panel="site-map"><section class="panel map-panel">'+panelHead('Interactive site map','Select a building to see its status and key readings.')+
  '<div class="map map--aerial"><img class="aerial-image" src="assets/park-aerial.jpg" width="1536" height="864" loading="lazy" alt="Illustrative aerial view of six commercial park buildings around a palm-lined plaza">'+
  buildings.map(building=>{const status=buildingStatus(building);return '<button type="button" class="map-node '+slug(status)+'" style="left:'+building.x+'%;top:'+building.y+'%" data-map="'+building.id+'" aria-label="'+building.name+', '+status+'" aria-pressed="'+(b===building)+'"><i></i>'+building.short+'</button>';}).join('')+
@@ -63,10 +63,10 @@ function energyPage(){
  const diverted=sum(chosen,b=>[57,42,44,66,20,6][buildings.indexOf(b)]);
  const chart=utilitySeries();
  return pageTitle('Energy & utilities','Track consumption, tariff demand, and sustainability performance.')+
- '<div class="metrics" data-dashboard-panel="energy-metrics">'+metric('Electricity',num(total),'kWh','Sample day · '+scope,'bolt')+
- metric('Water',num(sum(chosen,b=>b.water)),'m³','Sample day · '+scope,'water','blue')+
- metric('HVAC electricity',num(sum(chosen,b=>b.hvac)),'kWh','Included in electricity total','tool')+
- metric('Solar generation',num(solar),'kWh',pct(solar/total*100)+' of electricity use','leaf')+'</div>'+
+ '<div class="metrics" data-dashboard-panel="energy-metrics">'+metric('Electricity',num(total),'kWh','Sample day · '+scope,'bolt','energy/demand/demand?utility=energy')+
+ metric('Water',num(sum(chosen,b=>b.water)),'m³','Sample day · '+scope,'water','energy/demand/demand?utility=water','blue')+
+ metric('HVAC electricity',num(sum(chosen,b=>b.hvac)),'kWh','Included in electricity total','tool','energy/demand/demand?utility=hvac')+
+ metric('Solar generation',num(solar),'kWh',pct(solar/total*100)+' of electricity use','leaf','energy/usage/esg')+'</div>'+
  '<div class="stack"><div class="split"><section class="panel pad" data-dashboard-panel="demand">'+panelHead('Consumption breakdown',scope+' · '+chart.unit,buildingField('utilityBuilding','Utility building',ui.utilityBuilding))+
  '<div class="fields">'+segments('utility','Utility type',utilityOptions,ui.utility)+segments('utilityRange','Utility time range',rangeOptions,ui.utilityRange)+'</div>'+graph('consumption')+'</section>'+
  '<section class="panel pad" data-dashboard-panel="peak">'+panelHead('Peak demand tracking','Park-wide · sample demand threshold')+graph('peak',true)+

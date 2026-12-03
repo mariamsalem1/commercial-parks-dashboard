@@ -13,7 +13,7 @@ const icons={
 const ui={
   page:'portfolio',building:'B01',rank:'work',utility:'energy',utilityBuilding:'all',utilityRange:'24h',
   workBuilding:'all',workState:'all',workSort:'priority',pmOffset:0,pmDate:'',
-  tenantBuilding:'all',requestState:'all',camera:'CAM-02',accessBuilding:'all',accessPaused:false,incidentBuilding:'all',
+  tenantBuilding:'all',requestState:'all',camera:'CAM-02',accessBuilding:'all',accessResult:'all',accessPaused:false,incidentBuilding:'all',
   period:'2026-11',financeBuilding:'all',financeCategory:'all',
 };
 const sections={
@@ -40,7 +40,8 @@ const buildingField=(key,label,value)=>field(key,label,[['all','All buildings'],
 const segments=(key,label,options,value)=>'<div class="segments" role="group" aria-label="'+label+'">'+options.map(([id,name])=>'<button type="button" data-segment="'+key+'" data-value="'+id+'" aria-pressed="'+(id===value)+'">'+name+'</button>').join('')+'</div>';
 const pageTitle=(title,subtitle)=>'<header class="page-title"><div><h1 tabindex="-1">'+title+'</h1><p>'+subtitle+'</p></div><span class="date">'+icon('calendar')+' 18 Nov 2026 sample</span></header>';
 const panelHead=(title,note='',actions='')=>'<div class="panel-head"><div><h2>'+title+'</h2>'+(note?'<p class="muted">'+note+'</p>':'')+'</div>'+(actions?'<div class="fields">'+actions+'</div>':'')+'</div>';
-const metric=(label,value,unit,note,mark,accent='')=>'<article class="metric"><div class="metric-head"><span>'+label+'</span><span class="metric-icon '+accent+'">'+icon(mark)+'</span></div><strong class="metric-value">'+value+(unit?'<span class="unit">'+unit+'</span>':'')+'</strong><p>'+note+'</p></article>';
+const cardLink=(target,style,content)=>'<a class="card-action '+style+'" href="#'+target+'">'+content+'</a>';
+const metric=(label,value,unit,note,mark,target,accent='')=>cardLink(target,'metric','<div class="metric-head"><span>'+label+'</span><span class="metric-icon '+accent+'">'+icon(mark)+'</span></div><strong class="metric-value">'+value+(unit?'<span class="unit">'+unit+'</span>':'')+'</strong><p>'+note+'</p>');
 const empty=message=>'<p class="empty">'+message+'</p>';
 const sum=(items,get)=>items.reduce((total,item)=>total+get(item),0);
 const selectBuildings=id=>id==='all'?buildings:[buildById[id]];
